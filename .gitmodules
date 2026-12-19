@@ -1,0 +1,3 @@
+[submodule "vendor/nail"]
+	path = vendor/nail
+	url = https://github.com/TravisWheelerLab/nail.git
