@@ -3,11 +3,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
 use clap::Parser;
+use libnail::align::Bits;
 use libnail::align::structs::Alignment;
+use libnail::structs::Profile;
 use pyo3::prelude::*;
 use crate::io::Fasta;
-use crate::pipeline::StageResult;
-use crate::search::{build_pipeline, read_queries, seed};
+use crate::pipeline::{ReportThreshold, StageResult};
+use crate::search::{Queries, build_pipeline, read_queries, seed};
 use crate::stats::Stats;
 
 use crate::args::{NailCli, NailSubCommands, SearchArgs};
@@ -117,13 +119,44 @@ impl Hit {
     }
 }
 
+// Collect the GA score of each profile
+fn gathering_thresholds(profiles: &[Profile]) -> anyhow::Result<Vec<Bits>> {
+    let mut thresholds = vec![];
+    for profile in profiles {
+        let Some(cutoff) = profile.gathering else {
+            bail!("profile {} has no GA line", profile.name);
+        };
+        thresholds.push(cutoff.domain);
+    }
+    Ok(thresholds)
+}
+
 #[pyfunction]
-fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Result<Vec<Hit>> {
+fn search_files(
+    query: PathBuf,
+    target: PathBuf,
+    tmp_dir: PathBuf,
+    e_value: Option<f64>,
+    cut_ga: bool
+) -> anyhow::Result<Vec<Hit>> {
     let mut args = default_args(&query, &target)?;
     args.io_args.tmp_dir_path = Some(tmp_dir);
     args.io_args.tbl_results_path = None;
 
+    if let Some(e_value) = e_value {
+        args.pipeline_args.e_value_threshold = e_value;
+    }    
+
     let queries = read_queries(&args.query_path)?;
+    let threshold = if cut_ga {
+        match &queries {
+            Queries::Profile(profiles) => ReportThreshold::Score(gathering_thresholds(profiles)?),
+            Queries::Sequence(_) => bail!("cut_ga needs HMM queries"),
+        }
+    } else {
+        ReportThreshold::EValue(args.pipeline_args.e_value_threshold)
+    };
+
     let targets = Fasta::from_path(&args.target_path).context("failed to index target fasta")?;
     if targets.len() == 0 {
         bail!("no sequences found in {}", target.display());
@@ -137,7 +170,7 @@ fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Re
     for seed in &seeds.seeds {
         let result = pipeline.run(seed)?;
         if let Some(StageResult::Passed { data, .. }) = result.align_result
-            && data.scores.e_value <= args.pipeline_args.e_value_threshold
+            && threshold.passes(result.profile_pos, &data.scores)
         {
             hits.push(Hit::from_alignment(data)?);
         }
