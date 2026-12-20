@@ -4,17 +4,36 @@ build-backend = "maturin"
 
 [project]
 name = "pynail"
+description = "Python bindings for nail, a fast profile HMM search tool"
+readme = "README.md"
+authors = [{ name = "Matthias Blum", email = "contact@matthiasblum.fr" }]
 requires-python = ">=3.12"
+license = "MIT AND BSD-3-Clause"
+license-files = ["LICENSE", "vendor/nail/LICENSE", "vendor/nail/libnail/LICENSE"]
+keywords = ["bioinformatics", "profile-hmm", "hmmer", "pfam", "sequence-alignment"]
 classifiers = [
-    "Programming Language :: Rust",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
-    "Programming Language :: Python :: Implementation :: PyPy",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/matthiasblum/pynail"
+Issues = "https://github.com/matthiasblum/pynail/issues"
 
 [tool.maturin]
 python-source = "python"
 module-name = "pynail._core"
+include = [{ path = "vendor/nail/nail/src/**/*", format = "sdist" }]
 
 [dependency-groups]
 dev = ["pytest"]
