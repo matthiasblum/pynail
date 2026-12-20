@@ -16,5 +16,8 @@ dynamic = ["version"]
 python-source = "python"
 module-name = "pynail._core"
 
+[dependency-groups]
+dev = ["pytest"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -64,6 +64,7 @@ fn default_args(query: &Path, target: &Path) -> anyhow::Result<SearchArgs> {
     }
 }
 
+#[derive(PartialEq)]
 #[pyclass(frozen, get_all, module = "pynail")]
 struct Hit {
     query: String,
