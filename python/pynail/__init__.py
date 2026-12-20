@@ -23,8 +23,7 @@ def search(
         if not isinstance(target, (str, PathLike)):
             fasta = Path(tmpdir) / "sequences.fasta"
             with open(fasta, "wt") as fh:
-                for header, sequences in target:
-                    fh.write(f">{header}\n{sequences}\n")
+                fh.writelines(f">{header}\n{sequences}\n" for header, sequences in target)
 
                 target = fasta
 
