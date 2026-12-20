@@ -27,5 +27,5 @@ def search(
                     fh.write(f">{header}\n{sequences}\n")
 
                 target = fasta
-                
-        return search_files(query, target, tmpdir, e_value, cut_ga)
+
+        return search_files(query, target, tmpdir, e_value, cut_ga, threads)
