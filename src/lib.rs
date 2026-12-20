@@ -4,11 +4,11 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, bail};
 use clap::Parser;
 use libnail::align::Bits;
-use libnail::align::structs::Alignment;
+use libnail::align::structs::{Alignment, Seed};
 use libnail::structs::Profile;
 use pyo3::prelude::*;
 use crate::io::Fasta;
-use crate::pipeline::{ReportThreshold, StageResult};
+use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
 use crate::search::{Queries, build_pipeline, read_queries, seed};
 use crate::stats::Stats;
 
@@ -131,6 +131,22 @@ fn gathering_thresholds(profiles: &[Profile]) -> anyhow::Result<Vec<Bits>> {
     Ok(thresholds)
 }
 
+fn align_seed(
+    pipeline: &mut Pipeline,
+    seed: &Seed,
+    threshold: &ReportThreshold,
+) -> anyhow::Result<Option<Hit>> {
+    let result = pipeline.run(seed)?;
+    if let Some(StageResult::Passed { data, .. }) = result.align_result
+        && threshold.passes(result.profile_pos, &data.scores)
+    {
+        Ok(Some(Hit::from_alignment(data)?))
+    } else {
+        Ok(None)
+    }
+}
+
+
 #[pyfunction]
 fn search_files(
     query: PathBuf,
@@ -168,11 +184,8 @@ fn search_files(
     let mut pipeline = build_pipeline(&queries, targets, stats, &mut args)?;
     let mut hits = vec![];
     for seed in &seeds.seeds {
-        let result = pipeline.run(seed)?;
-        if let Some(StageResult::Passed { data, .. }) = result.align_result
-            && threshold.passes(result.profile_pos, &data.scores)
-        {
-            hits.push(Hit::from_alignment(data)?);
+        if let Some(hit) = align_seed(&mut pipeline, seed, &threshold)? {
+            hits.push(hit);
         }
     }
     Ok(hits)
