@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
 use crate::io::Fasta;
-use crate::search::{read_queries, seed};
+use crate::pipeline::StageResult;
+use crate::search::{build_pipeline, read_queries, seed};
 use crate::stats::Stats;
 use clap::Parser;
 use pyo3::prelude::*;
@@ -61,8 +62,9 @@ fn default_args(query: &Path, target: &Path) -> anyhow::Result<SearchArgs> {
 
 #[pyfunction]
 fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Result<String> {
-    let args = default_args(&query, &target)?;
+    let mut args = default_args(&query, &target)?;
     args.io_args.tmp_dir_path = Some(tmp_dir);
+    args.io_args.tbl_results_path = None;
 
     let queries = read_queries(&args.query_path)?;
     let targets = Fasta::from_path(&args.target_path).context("failed to index target fasta")?;
@@ -72,8 +74,18 @@ fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Re
     args.expert_args.target_database_size = Some(targets.len());
 
     let mut stats = Stats::new(&queries, targets.len())?;
-    let seeds = seed(&queries, &targets, &mut stats, &mut args)?;
-    Ok(format!("{} seeds", seeds.seeds.len()))
+    let seeds = seed(&queries, &targets, &mut stats, &mut args)?;    
+    let mut pipeline = build_pipeline(&queries, targets, stats, &mut args)?;
+    let mut n_hits = 0;
+    for seed in &seeds.seeds {
+        let result = pipeline.run(seed)?;
+        if let Some(StageResult::Passed { data, .. }) = result.align_result
+            && data.scores.e_value <= args.pipeline_args.e_value_threshold
+        {
+            n_hits += 1;
+        }
+    }
+    Ok(format!("{} seeds, {n_hits} hits", seeds.seeds.len()))
 }
 
 /// A Python module implemented in Rust.
