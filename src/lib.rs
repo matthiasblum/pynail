@@ -2,12 +2,13 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
+use clap::Parser;
+use libnail::align::structs::Alignment;
+use pyo3::prelude::*;
 use crate::io::Fasta;
 use crate::pipeline::StageResult;
 use crate::search::{build_pipeline, read_queries, seed};
 use crate::stats::Stats;
-use clap::Parser;
-use pyo3::prelude::*;
 
 use crate::args::{NailCli, NailSubCommands, SearchArgs};
 
@@ -60,8 +61,27 @@ fn default_args(query: &Path, target: &Path) -> anyhow::Result<SearchArgs> {
     }
 }
 
+#[pyclass(frozen, get_all, module = "pynail")]
+struct Hit {
+    query: String,
+    target: String,
+    score: f32,
+    e_value: f64,
+}
+
+impl Hit {
+    fn from_alignment(alignment: Alignment) -> anyhow::Result<Self> {
+        Ok(Self {
+            query: alignment.profile_name.context("alignment has no query")?,
+            target: alignment.target_name.context("alignment has no target")?,
+            score: alignment.scores.bit_score.value(),
+            e_value: alignment.scores.e_value,
+        })
+    }
+}
+
 #[pyfunction]
-fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Result<String> {
+fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Result<Vec<Hit>> {
     let mut args = default_args(&query, &target)?;
     args.io_args.tmp_dir_path = Some(tmp_dir);
     args.io_args.tbl_results_path = None;
@@ -74,23 +94,23 @@ fn search_files(query: PathBuf, target: PathBuf, tmp_dir: PathBuf) -> anyhow::Re
     args.expert_args.target_database_size = Some(targets.len());
 
     let mut stats = Stats::new(&queries, targets.len())?;
-    let seeds = seed(&queries, &targets, &mut stats, &mut args)?;    
+    let seeds = seed(&queries, &targets, &mut stats, &mut args)?;
     let mut pipeline = build_pipeline(&queries, targets, stats, &mut args)?;
-    let mut n_hits = 0;
+    let mut hits = vec![];
     for seed in &seeds.seeds {
         let result = pipeline.run(seed)?;
         if let Some(StageResult::Passed { data, .. }) = result.align_result
             && data.scores.e_value <= args.pipeline_args.e_value_threshold
         {
-            n_hits += 1;
+            hits.push(Hit::from_alignment(data)?);
         }
     }
-    Ok(format!("{} seeds, {n_hits} hits", seeds.seeds.len()))
+    Ok(hits)
 }
 
 /// A Python module implemented in Rust.
 #[pymodule]
 mod _core {
     #[pymodule_export]
-    use super::search_files;
+    use super::{Hit, search_files};
 }
