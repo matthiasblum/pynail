@@ -7,6 +7,7 @@ use libnail::align::Bits;
 use libnail::align::structs::{Alignment, Seed};
 use libnail::structs::Profile;
 use pyo3::prelude::*;
+use rayon::prelude::*;
 use crate::io::Fasta;
 use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
 use crate::search::{Queries, build_pipeline, read_queries, seed};
@@ -181,14 +182,16 @@ fn search_files(
 
     let mut stats = Stats::new(&queries, targets.len())?;
     let seeds = seed(&queries, &targets, &mut stats, &mut args)?;
-    let mut pipeline = build_pipeline(&queries, targets, stats, &mut args)?;
-    let mut hits = vec![];
-    for seed in &seeds.seeds {
-        if let Some(hit) = align_seed(&mut pipeline, seed, &threshold)? {
-            hits.push(hit);
-        }
-    }
-    Ok(hits)
+    let pipeline = build_pipeline(&queries, targets, stats, &mut args)?;
+    let hits = seeds
+        .seeds
+        .par_iter()
+        .map_init(
+            || pipeline.clone(),
+            |pipeline, seed| align_seed(pipeline, seed, &threshold),
+        )
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    Ok(hits.into_iter().flatten().collect())
 }
 
 /// A Python module implemented in Rust.
