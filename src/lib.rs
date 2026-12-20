@@ -207,7 +207,6 @@ fn search_files(
     py.detach(|| pool.install(|| run_search(args, cut_ga)))   
 }
 
-/// A Python module implemented in Rust.
 #[pymodule]
 mod _core {
     #[pymodule_export]
