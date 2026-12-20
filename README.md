@@ -66,7 +66,6 @@ Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `t
 | `--summary`                                                                                                    | ❌                                              |
 | Results: composition bias and cell fraction                                                                    | ❌                                              |
 | Output files: `--tbl-out`, `--ali-out`, `--tbl-format`, `-x`, `--allow-overwrite`                              | ❌ hits are Python objects                      |
-                  |
 
 ## Development
 
