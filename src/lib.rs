@@ -147,23 +147,7 @@ fn align_seed(
     }
 }
 
-
-#[pyfunction]
-fn search_files(
-    query: PathBuf,
-    target: PathBuf,
-    tmp_dir: PathBuf,
-    e_value: Option<f64>,
-    cut_ga: bool
-) -> anyhow::Result<Vec<Hit>> {
-    let mut args = default_args(&query, &target)?;
-    args.io_args.tmp_dir_path = Some(tmp_dir);
-    args.io_args.tbl_results_path = None;
-
-    if let Some(e_value) = e_value {
-        args.pipeline_args.e_value_threshold = e_value;
-    }    
-
+fn run_search(mut args: SearchArgs, cut_ga: bool) -> anyhow::Result<Vec<Hit>> {
     let queries = read_queries(&args.query_path)?;
     let threshold = if cut_ga {
         match &queries {
@@ -176,7 +160,7 @@ fn search_files(
 
     let targets = Fasta::from_path(&args.target_path).context("failed to index target fasta")?;
     if targets.len() == 0 {
-        bail!("no sequences found in {}", target.display());
+         bail!("no sequences found in {}", args.target_path.display());
     }
     args.expert_args.target_database_size = Some(targets.len());
 
@@ -192,6 +176,35 @@ fn search_files(
         )
         .collect::<anyhow::Result<Vec<_>>>()?;
     Ok(hits.into_iter().flatten().collect())
+}
+
+#[pyfunction]
+fn search_files(
+    py: Python<'_>,
+    query: PathBuf,
+    target: PathBuf,
+    tmp_dir: PathBuf,
+    e_value: Option<f64>,
+    cut_ga: bool,
+    threads: Option<usize>,
+) -> anyhow::Result<Vec<Hit>> {
+    let mut args = default_args(&query, &target)?;
+    args.io_args.tmp_dir_path = Some(tmp_dir);
+    args.io_args.tbl_results_path = None;
+
+    if let Some(e_value) = e_value {
+        args.pipeline_args.e_value_threshold = e_value;
+    }
+
+    if let Some(threads) = threads {
+        args.num_threads = threads;
+    }    
+
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(args.num_threads)
+        .build()?;
+
+    py.detach(|| pool.install(|| run_search(args, cut_ga)))   
 }
 
 /// A Python module implemented in Rust.
