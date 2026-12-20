@@ -65,18 +65,46 @@ fn default_args(query: &Path, target: &Path) -> anyhow::Result<SearchArgs> {
 struct Hit {
     query: String,
     target: String,
+    query_start: usize,
+    query_end: usize,
+    target_start: usize,
+    target_end: usize,    
     score: f32,
     e_value: f64,
 }
 
 impl Hit {
     fn from_alignment(alignment: Alignment) -> anyhow::Result<Self> {
+        let boundaries = alignment
+            .boundaries
+            .context("alignment has no boundaries")?;        
         Ok(Self {
             query: alignment.profile_name.context("alignment has no query")?,
             target: alignment.target_name.context("alignment has no target")?,
+            query_start: boundaries.profile_start,
+            query_end: boundaries.profile_end,
+            target_start: boundaries.target_start,
+            target_end: boundaries.target_end,            
             score: alignment.scores.bit_score.value(),
             e_value: alignment.scores.e_value,
         })
+    }
+}
+
+#[pymethods]
+impl Hit {
+    fn __repr__(&self) -> String {
+        format!(
+            "<Hit {}:{}-{} {}:{}-{} score={:.1} e_value={:.1e}>",
+            self.query,
+            self.query_start,
+            self.query_end,
+            self.target,
+            self.target_start,
+            self.target_end,
+            self.score,
+            self.e_value,
+        )
     }
 }
 
