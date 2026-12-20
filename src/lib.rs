@@ -68,7 +68,9 @@ struct Hit {
     query_start: usize,
     query_end: usize,
     target_start: usize,
-    target_end: usize,    
+    target_end: usize,
+    query_aligned: String,
+    target_aligned: String,
     score: f32,
     e_value: f64,
 }
@@ -78,13 +80,20 @@ impl Hit {
         let boundaries = alignment
             .boundaries
             .context("alignment has no boundaries")?;        
+
+        let alignments = alignment
+            .display_strings
+            .context("alignment has no aligned sequences")?;
+
         Ok(Self {
             query: alignment.profile_name.context("alignment has no query")?,
             target: alignment.target_name.context("alignment has no target")?,
             query_start: boundaries.profile_start,
             query_end: boundaries.profile_end,
             target_start: boundaries.target_start,
-            target_end: boundaries.target_end,            
+            target_end: boundaries.target_end,
+            query_aligned: alignments.profile_string,
+            target_aligned: alignments.target_string,
             score: alignment.scores.bit_score.value(),
             e_value: alignment.scores.e_value,
         })
