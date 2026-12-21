@@ -1,3 +1,4 @@
+import os
 from collections.abc import Iterable
 from os import PathLike
 from pathlib import Path
@@ -16,8 +17,14 @@ def search(
 ):
     if cut_ga and e_value is not None:
         raise ValueError("e_value and cut_ga can't be used together")
-    elif threads is not None and threads < 1:
-        raise ValueError("threads must be at least 1")
+    elif threads is not None and threads < 0:
+        raise ValueError("threads can't be negative")
+
+    if not threads:
+        if hasattr(os, "sched_getaffinity"):
+            threads = len(os.sched_getaffinity(0))
+        else:
+            threads = os.cpu_count()
 
     with TemporaryDirectory() as tmpdir:
         if not isinstance(target, (str, PathLike)):

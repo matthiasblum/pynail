@@ -87,7 +87,7 @@ def test_aligned_target_matches_its_coordinates():
     "query, target, options, error, message",
     [
         (HMM, TARGET, {"e_value": 1, "cut_ga": True}, ValueError, "can't be used together"),
-        (HMM, TARGET, {"threads": 0}, ValueError, "threads must be at least 1"),
+        (HMM, TARGET, {"threads": -1}, ValueError, "threads can't be negative"),
         (FASTA, TARGET, {"cut_ga": True}, RuntimeError, "cut_ga needs HMM queries"),
         (HMM, [], {}, RuntimeError, "no sequences found"),
         (HMM, [("a", "MKV"), ("a", "MKV")], {}, RuntimeError, 'more than one record named "a"'),
