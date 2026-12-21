@@ -20,6 +20,10 @@ jobs:
             mmseqs: linux-avx2
           - runner: ubuntu-24.04-arm
             mmseqs: linux-arm64
+          - runner: macos-15-intel
+            mmseqs: osx-universal
+          - runner: macos-latest
+            mmseqs: osx-universal
     runs-on: ${{ matrix.platform.runner }}
 
     steps:
@@ -31,7 +35,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install MMseqs2
         run: |
-          curl -sSfL https://github.com/soedinglab/MMseqs2/releases/download/18-8cc5c/mmseqs-${{ matrix.platform.mmseqs }}.tar.gz | tar xz -C "$RUNNER_TEMP"
+          curl -sSfL https://github.com/soedinglab/MMseqs2/releases/download/18-8cc5c/mmseqs-${{ matrix.platform.mmseqs }}.tar.gz | tar xzf - -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/mmseqs/bin" >> "$GITHUB_PATH"
       - name: Install pynail
         run: |
