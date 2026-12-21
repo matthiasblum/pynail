@@ -2,15 +2,6 @@
 
 Python bindings for [nail](https://github.com/TravisWheelerLab/nail), a fast profile HMM search tool.
 
-```python
-import pynail
-
-hits = pynail.search("Pfam-A.hmm", "proteins.fasta", cut_ga=True)
-
-for hit in hits:
-    print(hit.query, hit.target, hit.score, hit.e_value)
-```
-
 ## Install
 
 You need a Rust toolchain ([rustup](https://rustup.rs/)), and [MMseqs2](https://github.com/soedinglab/MMseqs2) on your `PATH`.
@@ -24,8 +15,7 @@ conda activate pynail
 Then:
 
 ```sh
-git clone --recursive https://github.com/matthiasblum/pynail.git
-pip install ./pynail
+pip install pynail
 ```
 
 ## Usage
@@ -38,15 +28,30 @@ pip install ./pynail
 | `target`  | FASTA file, or any iterable of `(header, sequence)` tuples      |
 | `e_value` | Report hits with an E-value up to this (default: 10)            |
 | `cut_ga`  | Use each profile's gathering threshold instead of an E-value    |
-| `threads` | Number of threads (default: 8)                                  |
+| `threads` | Number of threads (default, or `0`: all available CPUs)         |
+
+Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
+
+### Example
+
+<!-- ```sh
+gunzip -c Pfam-A.hmm.gz | sed -E '/^(GA|TC|NC) /s/;$//' > Pfam-A.hmm
+``` -->
+
+```python
+import pynail
+
+hits = pynail.search("Pfam-A.hmm", "proteins.fasta", cut_ga=True)
+
+for hit in hits:
+    print(hit.query, hit.target, hit.score, hit.e_value)
+```
 
 No FASTA file? Pass the sequences directly:
 
 ```python
 hits = pynail.search("Pfam-A.hmm", [("seq1", "MKVLAAGIV..."), ("seq2", "MSTNPKPQR...")])
 ```
-
-Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
 
 ## Compared to nail
 
@@ -70,6 +75,8 @@ Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `t
 ## Development
 
 ```sh
+git clone --recursive https://github.com/matthiasblum/pynail.git
+cd pynail
 maturin develop --release --group dev
 pytest
 ```
