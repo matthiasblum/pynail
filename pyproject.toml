@@ -14,6 +14,7 @@ keywords = ["bioinformatics", "profile-hmm", "hmmer", "pfam", "sequence-alignmen
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
