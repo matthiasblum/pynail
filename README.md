@@ -2,6 +2,10 @@
 
 Python bindings for [nail](https://github.com/TravisWheelerLab/nail), a fast profile HMM search tool.
 
+> [!WARNING]  
+> pynail is under development and doesn't support all of nail's options yet.
+> See [Feature parity with nail](#feature-parity-with-nail).
+
 ## Install
 
 You need a Rust toolchain ([rustup](https://rustup.rs/)), and [MMseqs2](https://github.com/soedinglab/MMseqs2) on your `PATH`.
@@ -53,12 +57,13 @@ No FASTA file? Pass the sequences directly:
 hits = pynail.search("Pfam-A.hmm", [("seq1", "MKVLAAGIV..."), ("seq2", "MSTNPKPQR...")])
 ```
 
-## Compared to nail
+## Feature parity with nail
+
+pynail vendors nail 0.8.0 (in `vendor/nail`). How the options of `nail search` map to pynail:
 
 | nail                                                                                                           | pynail                                         |
 |----------------------------------------------------------------------------------------------------------------|------------------------------------------------|
 | HMM or FASTA query, FASTA target                                                                               | ✅                                              |
-| Target sequences from memory                                                                                   | ✅ pynail only                                  |
 | `--e-value`, `--cut-ga`, `--threads`                                                                           | ✅ `e_value`, `cut_ga`, `threads`               |
 | `--cut-tc`, `--cut-nc`                                                                                         | ❌                                              |
 | `--target-db-size`, `--no-null2`, `--use-accession`                                                            | ❌                                              |
