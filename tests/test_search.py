@@ -34,6 +34,8 @@ def nail():
         (HMM, {"cut_tc": True}, ["--cut-tc"]),
         (HMM, {"cut_nc": True}, ["--cut-nc"]),
         (HMM, {"target_db_size": 1_000_000}, ["-Z", "1000000"]),
+        (HMM, {"use_accession": True}, ["--use-accession"]),
+        (FASTA, {"use_accession": True}, ["--use-accession"]),
         (FASTA, {}, []),
     ],
 )

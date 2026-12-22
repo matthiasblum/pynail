@@ -194,6 +194,7 @@ fn search_files(
     cut_ga: bool,
     cut_tc: bool,
     cut_nc: bool,
+    use_accession: bool,
     target_db_size: Option<usize>,
     mmseqs_path: Option<PathBuf>,
     threads: Option<usize>,
@@ -209,6 +210,7 @@ fn search_files(
     args.expert_args.cut_ga = cut_ga;
     args.expert_args.cut_tc = cut_tc;
     args.expert_args.cut_nc = cut_nc;
+    args.io_args.use_accession = use_accession;
     args.expert_args.target_database_size = target_db_size;
 
     if let Some(mmseqs_path) = mmseqs_path {

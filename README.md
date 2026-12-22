@@ -24,7 +24,7 @@ pip install pynail
 
 ## Usage
 
-`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, target_db_size=None, mmseqs_path=None, threads=None)`
+`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, use_accession=False, target_db_size=None, mmseqs_path=None, threads=None)`
 
 | Argument         |                                                                    |
 | ---------------- | ------------------------------------------------------------------ |
@@ -34,6 +34,7 @@ pip install pynail
 | `cut_ga`         | Use each profile's gathering threshold instead of an E-value       |
 | `cut_tc`         | Use each profile's trusted cutoff instead of an E-value            |
 | `cut_nc`         | Use each profile's noise cutoff instead of an E-value              |
+| `use_accession`  | Report profile accessions instead of names |
 | `target_db_size` | Number of sequences used for E-values (default: number of targets) |
 | `mmseqs_path`    | MMseqs2 binary (default: `mmseqs` from your `PATH`)                |
 | `threads`        | Number of threads (default, or `0`: all available CPUs)            |
@@ -71,7 +72,8 @@ pynail vendors nail (commit `3da1874`). How the options of `nail search` map to 
 | `--e-value`, `--cut-ga`, `--cut-tc`, `--cut-nc` | ✅ `e_value`, `cut_ga`, `cut_tc`, `cut_nc` |
 | `--threads` | ✅  `threads` |
 | `--target-db-size` | ✅ `target_db_size` |
-| `--no-null2`, `--use-accession` | ❌ |
+| `--use-accession` | ✅ `use_accession` |
+| `--no-null2` | ❌ |
 | Cloud search: `--alpha`, `--beta`, `--gamma`, `--cloud-max-attempts`, `--cloud-scale-factor` | ❌ nail's defaults |
 | Filters: `--seed-p`, `--cloud-p`, `--forward-p` | ❌ nail's defaults |
 | Seeding: `--mmseqs-k`, `--mmseqs-s`, `--mmseqs-max-seqs`, `--max-seeds`, `--seed-mode`, `--prog-n`, `--prog-f` | ❌ nail's defaults |
