@@ -1,4 +1,5 @@
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -123,3 +124,13 @@ def test_leaves_no_files(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     pynail.search(HMM, TARGET)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_mmseqs_path(tmp_path, monkeypatch):
+    expected = pynail.search(HMM, TARGET)
+
+    mmseqs = shutil.which("mmseqs")
+    # removes mmseqs from PATH
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    assert pynail.search(HMM, TARGET, mmseqs_path=mmseqs) == expected
