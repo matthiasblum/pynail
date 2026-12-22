@@ -16,6 +16,7 @@ def search(
     cut_tc: bool = False,
     cut_nc: bool = False,
     target_db_size: int | None = None,
+    mmseqs_path: str | PathLike | None = None,
     threads: int | None = None,
 ):
     if sum([e_value is not None, cut_ga, cut_tc, cut_nc]) > 1:
@@ -48,5 +49,6 @@ def search(
             cut_tc=cut_tc,
             cut_nc=cut_nc,
             target_db_size=target_db_size,
+            mmseqs_path=mmseqs_path,
             threads=threads,
         )

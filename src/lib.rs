@@ -5,6 +5,7 @@ use crate::io::Fasta;
 use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
 use crate::search::{Queries, build_pipeline, read_queries, seed};
 use crate::stats::Stats;
+use crate::util::check_mmseqs_installed;
 use anyhow::{Context, bail};
 use clap::Parser;
 use libnail::align::Bits;
@@ -149,6 +150,8 @@ fn align_seed(
 }
 
 fn run_search(mut args: SearchArgs) -> anyhow::Result<Vec<Hit>> {
+    check_mmseqs_installed(&args.mmseqs_path)?;
+
     let queries = read_queries(&args.query_path)?;
     let threshold = match args.expert_args.cutoff_kind() {
         None => ReportThreshold::EValue(args.pipeline_args.e_value_threshold),
@@ -192,18 +195,24 @@ fn search_files(
     cut_tc: bool,
     cut_nc: bool,
     target_db_size: Option<usize>,
+    mmseqs_path: Option<PathBuf>,
     threads: Option<usize>,
 ) -> anyhow::Result<Vec<Hit>> {
     let mut args = default_args(&query, &target)?;
     args.io_args.tmp_dir_path = Some(tmp_dir);
     args.io_args.tbl_results_path = None;
 
+    if let Some(e_value) = e_value {
+        args.pipeline_args.e_value_threshold = e_value;
+    }
+
     args.expert_args.cut_ga = cut_ga;
     args.expert_args.cut_tc = cut_tc;
     args.expert_args.cut_nc = cut_nc;
     args.expert_args.target_database_size = target_db_size;
-    if let Some(e_value) = e_value {
-        args.pipeline_args.e_value_threshold = e_value;
+
+    if let Some(mmseqs_path) = mmseqs_path {
+        args.mmseqs_path = mmseqs_path;
     }
 
     if let Some(threads) = threads {
