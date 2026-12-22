@@ -24,7 +24,7 @@ pip install pynail
 
 ## Usage
 
-`pynail.search(query, target, *, e_value=None, cut_ga=False, threads=None)`
+`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, threads=None)`
 
 | Argument  |                                                                 |
 | --------- | --------------------------------------------------------------- |
@@ -32,6 +32,8 @@ pip install pynail
 | `target`  | FASTA file, or any iterable of `(header, sequence)` tuples      |
 | `e_value` | Report hits with an E-value up to this (default: 10)            |
 | `cut_ga`  | Use each profile's gathering threshold instead of an E-value    |
+| `cut_tc`  | Use each profile's trusted cutoff instead of an E-value         |
+| `cut_nc`  | Use each profile's noise cutoff instead of an E-value           |
 | `threads` | Number of threads (default, or `0`: all available CPUs)         |
 
 Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
@@ -61,21 +63,21 @@ hits = pynail.search("Pfam-A.hmm", [("seq1", "MKVLAAGIV..."), ("seq2", "MSTNPKPQ
 
 pynail vendors nail 0.8.0 (in `vendor/nail`). How the options of `nail search` map to pynail:
 
-| nail                                                                                                           | pynail                                         |
-|----------------------------------------------------------------------------------------------------------------|------------------------------------------------|
-| HMM or FASTA query, FASTA target                                                                               | ✅                                              |
-| `--e-value`, `--cut-ga`, `--threads`                                                                           | ✅ `e_value`, `cut_ga`, `threads`               |
-| `--cut-tc`, `--cut-nc`                                                                                         | ❌                                              |
-| `--target-db-size`, `--no-null2`, `--use-accession`                                                            | ❌                                              |
-| Cloud search: `--alpha`, `--beta`, `--gamma`, `--cloud-max-attempts`, `--cloud-scale-factor`                   | ❌ nail's defaults                              |
-| Filters: `--seed-p`, `--cloud-p`, `--forward-p`                                                                | ❌ nail's defaults                              |
-| Seeding: `--mmseqs-k`, `--mmseqs-s`, `--mmseqs-max-seqs`, `--max-seeds`, `--seed-mode`, `--prog-n`, `--prog-f` | ❌ nail's defaults                              |
-| `--mmseqs-path`                                                                                                | ❌ `mmseqs` from your `PATH`                    |
-| `--tmp-dir`                                                                                                    | ❌ your system's temporary directory (`TMPDIR`) |
-| Seed files: `--seeds`, `--seeds-out`, `--seeds-format`, `--only-seed`                                          | ❌                                              |
-| `--summary`                                                                                                    | ❌                                              |
-| Results: composition bias and cell fraction                                                                    | ❌                                              |
-| Output files: `--tbl-out`, `--ali-out`, `--tbl-format`, `-x`, `--allow-overwrite`                              | ❌ hits are Python objects                      |
+| nail | pynail |
+|------|--------|
+| HMM or FASTA query, FASTA target | ✅ |
+| `--e-value`, `--cut-ga`, `--cut-tc`, `--cut-nc` | ✅ `e_value`, `cut_ga`, `cut_tc`, `cut_nc` |
+| `--threads` | ✅  `threads` |
+| `--target-db-size`, `--no-null2`, `--use-accession` | ❌ |
+| Cloud search: `--alpha`, `--beta`, `--gamma`, `--cloud-max-attempts`, `--cloud-scale-factor` | ❌ nail's defaults |
+| Filters: `--seed-p`, `--cloud-p`, `--forward-p` | ❌ nail's defaults |
+| Seeding: `--mmseqs-k`, `--mmseqs-s`, `--mmseqs-max-seqs`, `--max-seeds`, `--seed-mode`, `--prog-n`, `--prog-f` | ❌ nail's defaults |
+| `--mmseqs-path` | ❌ `mmseqs` from your `PATH` |
+| `--tmp-dir` | ❌ your system's temporary directory (`TMPDIR`) |
+| Seed files: `--seeds`, `--seeds-out`, `--seeds-format`, `--only-seed` | ❌ |
+| `--summary` | ❌ |
+| Results: composition bias and cell fraction | ❌ |
+| Output files: `--tbl-out`, `--ali-out`, `--tbl-format`, `-x`, `--allow-overwrite` | ❌ hits are Python objects |
 
 ## Development
 

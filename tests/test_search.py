@@ -1,3 +1,4 @@
+import re
 import subprocess
 from pathlib import Path
 
@@ -29,6 +30,8 @@ def nail():
         (HMM, {}, []),
         (HMM, {"e_value": 1e-30}, ["-E", "1e-30"]),
         (HMM, {"cut_ga": True}, ["--cut-ga"]),
+        (HMM, {"cut_tc": True}, ["--cut-tc"]),
+        (HMM, {"cut_nc": True}, ["--cut-nc"]),
         (FASTA, {}, []),
     ],
 )
@@ -55,6 +58,18 @@ def test_same_hits_as_nail(
     ]
     assert expected
     assert sorted(found) == sorted(expected)
+
+
+def test_each_cutoff_reads_its_own_line(tmp_path):
+    # The GA, TC and NC lines of the test HMM are almost equal: make them differ
+    text = re.sub(r"^TC .*$", "TC    1000.00 1000.00", HMM.read_text(), flags=re.M)
+    text = re.sub(r"^NC .*$", "NC    0.00 0.00", text, flags=re.M)
+    hmm = tmp_path / "cutoffs.hmm"
+    hmm.write_text(text)
+
+    gathering = pynail.search(hmm, TARGET, cut_ga=True)
+    assert pynail.search(hmm, TARGET, cut_tc=True) == []
+    assert len(pynail.search(hmm, TARGET, cut_nc=True)) > len(gathering) > 0
 
 
 def read_fasta(path):
@@ -87,8 +102,10 @@ def test_aligned_target_matches_its_coordinates():
     "query, target, options, error, message",
     [
         (HMM, TARGET, {"e_value": 1, "cut_ga": True}, ValueError, "can't be used together"),
+        (HMM, TARGET, {"cut_ga": True, "cut_tc": True}, ValueError, "can't be used together"),
         (HMM, TARGET, {"threads": -1}, ValueError, "threads can't be negative"),
         (FASTA, TARGET, {"cut_ga": True}, RuntimeError, "cut_ga needs HMM queries"),
+        (FASTA, TARGET, {"cut_nc": True}, RuntimeError, "cut_nc needs HMM queries"),
         (HMM, [], {}, RuntimeError, "no sequences found"),
         (HMM, [("a", "MKV"), ("a", "MKV")], {}, RuntimeError, 'more than one record named "a"'),
         ("missing.hmm", TARGET, {}, RuntimeError, "failed to open query file"),

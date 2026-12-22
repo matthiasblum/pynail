@@ -1,6 +1,10 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+use crate::io::Fasta;
+use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
+use crate::search::{Queries, build_pipeline, read_queries, seed};
+use crate::stats::Stats;
 use anyhow::{Context, bail};
 use clap::Parser;
 use libnail::align::Bits;
@@ -8,12 +12,8 @@ use libnail::align::structs::{Alignment, Seed};
 use libnail::structs::Profile;
 use pyo3::prelude::*;
 use rayon::prelude::*;
-use crate::io::Fasta;
-use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
-use crate::search::{Queries, build_pipeline, read_queries, seed};
-use crate::stats::Stats;
 
-use crate::args::{NailCli, NailSubCommands, SearchArgs};
+use crate::args::{CutoffKind, NailCli, NailSubCommands, SearchArgs};
 
 #[allow(dead_code, clippy::all)]
 #[rustfmt::skip]
@@ -83,7 +83,7 @@ impl Hit {
     fn from_alignment(alignment: Alignment) -> anyhow::Result<Self> {
         let boundaries = alignment
             .boundaries
-            .context("alignment has no boundaries")?;        
+            .context("alignment has no boundaries")?;
 
         let alignments = alignment
             .display_strings
@@ -121,16 +121,16 @@ impl Hit {
     }
 }
 
-// Collect the GA score of each profile
-fn gathering_thresholds(profiles: &[Profile]) -> anyhow::Result<Vec<Bits>> {
-    let mut thresholds = vec![];
+// Collect the domain score of each profile (GA, TC, NC)
+fn domain_cutoffs(profiles: &[Profile], kind: CutoffKind) -> anyhow::Result<Vec<Bits>> {
+    let mut cutoffs = vec![];
     for profile in profiles {
-        let Some(cutoff) = profile.gathering else {
-            bail!("profile {} has no GA line", profile.name);
+        let Some(cutoff) = kind.of(profile) else {
+            bail!("profile {} has no {} line", profile.name, kind.line());
         };
-        thresholds.push(cutoff.domain);
+        cutoffs.push(cutoff.domain);
     }
-    Ok(thresholds)
+    Ok(cutoffs)
 }
 
 fn align_seed(
@@ -148,20 +148,19 @@ fn align_seed(
     }
 }
 
-fn run_search(mut args: SearchArgs, cut_ga: bool) -> anyhow::Result<Vec<Hit>> {
+fn run_search(mut args: SearchArgs) -> anyhow::Result<Vec<Hit>> {
     let queries = read_queries(&args.query_path)?;
-    let threshold = if cut_ga {
-        match &queries {
-            Queries::Profile(profiles) => ReportThreshold::Score(gathering_thresholds(profiles)?),
-            Queries::Sequence(_) => bail!("cut_ga needs HMM queries"),
-        }
-    } else {
-        ReportThreshold::EValue(args.pipeline_args.e_value_threshold)
+    let threshold = match args.expert_args.cutoff_kind() {
+        None => ReportThreshold::EValue(args.pipeline_args.e_value_threshold),
+        Some(kind) => match &queries {
+            Queries::Profile(profiles) => ReportThreshold::Score(domain_cutoffs(profiles, kind)?),
+            Queries::Sequence(_) => bail!("cut_{} needs HMM queries", kind.line().to_lowercase()),
+        },
     };
 
     let targets = Fasta::from_path(&args.target_path).context("failed to index target fasta")?;
     if targets.len() == 0 {
-         bail!("no sequences found in {}", args.target_path.display());
+        bail!("no sequences found in {}", args.target_path.display());
     }
     args.expert_args.target_database_size = Some(targets.len());
 
@@ -180,6 +179,7 @@ fn run_search(mut args: SearchArgs, cut_ga: bool) -> anyhow::Result<Vec<Hit>> {
 }
 
 #[pyfunction]
+#[expect(clippy::too_many_arguments)]
 fn search_files(
     py: Python<'_>,
     query: PathBuf,
@@ -187,25 +187,30 @@ fn search_files(
     tmp_dir: PathBuf,
     e_value: Option<f64>,
     cut_ga: bool,
+    cut_tc: bool,
+    cut_nc: bool,
     threads: Option<usize>,
 ) -> anyhow::Result<Vec<Hit>> {
     let mut args = default_args(&query, &target)?;
     args.io_args.tmp_dir_path = Some(tmp_dir);
     args.io_args.tbl_results_path = None;
 
+    args.expert_args.cut_ga = cut_ga;
+    args.expert_args.cut_tc = cut_tc;
+    args.expert_args.cut_nc = cut_nc;
     if let Some(e_value) = e_value {
         args.pipeline_args.e_value_threshold = e_value;
     }
 
     if let Some(threads) = threads {
         args.num_threads = threads;
-    }    
+    }
 
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(args.num_threads)
         .build()?;
 
-    py.detach(|| pool.install(|| run_search(args, cut_ga)))   
+    py.detach(|| pool.install(|| run_search(args)))
 }
 
 #[pymodule]

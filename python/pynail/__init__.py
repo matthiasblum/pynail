@@ -13,10 +13,12 @@ def search(
     *,
     e_value: float | None = None,
     cut_ga: bool = False,
+    cut_tc: bool = False,
+    cut_nc: bool = False,
     threads: int | None = None,
 ):
-    if cut_ga and e_value is not None:
-        raise ValueError("e_value and cut_ga can't be used together")
+    if e_value is not None and (cut_ga or cut_tc or cut_nc):
+        raise ValueError("e_value, cut_ga, cut_tc and cut_nc can't be used together")
     elif threads is not None and threads < 0:
         raise ValueError("threads can't be negative")
 
@@ -34,4 +36,4 @@ def search(
 
                 target = fasta
 
-        return search_files(query, target, tmpdir, e_value, cut_ga, threads)
+        return search_files(query, target, tmpdir, e_value, cut_ga, cut_tc, cut_nc, threads)
