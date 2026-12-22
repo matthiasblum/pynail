@@ -63,7 +63,7 @@ hits = pynail.search("Pfam-A.hmm", [("seq1", "MKVLAAGIV..."), ("seq2", "MSTNPKPQ
 
 ## Feature parity with nail
 
-pynail vendors nail 0.8.0 (in `vendor/nail`). How the options of `nail search` map to pynail:
+pynail vendors nail (commit `3da1874`). How the options of `nail search` map to pynail:
 
 | nail | pynail |
 |------|--------|
