@@ -24,17 +24,18 @@ pip install pynail
 
 ## Usage
 
-`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, threads=None)`
+`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, target_db_size=None, threads=None)`
 
-| Argument  |                                                                 |
-| --------- | --------------------------------------------------------------- |
-| `query`   | HMM file (e.g. Pfam) or FASTA file                              |
-| `target`  | FASTA file, or any iterable of `(header, sequence)` tuples      |
-| `e_value` | Report hits with an E-value up to this (default: 10)            |
-| `cut_ga`  | Use each profile's gathering threshold instead of an E-value    |
-| `cut_tc`  | Use each profile's trusted cutoff instead of an E-value         |
-| `cut_nc`  | Use each profile's noise cutoff instead of an E-value           |
-| `threads` | Number of threads (default, or `0`: all available CPUs)         |
+| Argument         |                                                                    |
+| ---------------- | ------------------------------------------------------------------ |
+| `query`          | HMM file (e.g. Pfam) or FASTA file                                 |
+| `target`         | FASTA file, or any iterable of `(header, sequence)` tuples         |
+| `e_value`        | Report hits with an E-value up to this (default: 10)               |
+| `cut_ga`         | Use each profile's gathering threshold instead of an E-value       |
+| `cut_tc`         | Use each profile's trusted cutoff instead of an E-value            |
+| `cut_nc`         | Use each profile's noise cutoff instead of an E-value              |
+| `target_db_size` | Number of sequences used for E-values (default: number of targets) |
+| `threads`        | Number of threads (default, or `0`: all available CPUs)            |
 
 Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
 
@@ -68,7 +69,8 @@ pynail vendors nail 0.8.0 (in `vendor/nail`). How the options of `nail search` m
 | HMM or FASTA query, FASTA target | ✅ |
 | `--e-value`, `--cut-ga`, `--cut-tc`, `--cut-nc` | ✅ `e_value`, `cut_ga`, `cut_tc`, `cut_nc` |
 | `--threads` | ✅  `threads` |
-| `--target-db-size`, `--no-null2`, `--use-accession` | ❌ |
+| `--target-db-size` | ✅ `target_db_size` |
+| `--no-null2`, `--use-accession` | ❌ |
 | Cloud search: `--alpha`, `--beta`, `--gamma`, `--cloud-max-attempts`, `--cloud-scale-factor` | ❌ nail's defaults |
 | Filters: `--seed-p`, `--cloud-p`, `--forward-p` | ❌ nail's defaults |
 | Seeding: `--mmseqs-k`, `--mmseqs-s`, `--mmseqs-max-seqs`, `--max-seeds`, `--seed-mode`, `--prog-n`, `--prog-f` | ❌ nail's defaults |

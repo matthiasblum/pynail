@@ -32,6 +32,7 @@ def nail():
         (HMM, {"cut_ga": True}, ["--cut-ga"]),
         (HMM, {"cut_tc": True}, ["--cut-tc"]),
         (HMM, {"cut_nc": True}, ["--cut-nc"]),
+        (HMM, {"target_db_size": 1_000_000}, ["-Z", "1000000"]),
         (FASTA, {}, []),
     ],
 )
@@ -104,6 +105,7 @@ def test_aligned_target_matches_its_coordinates():
         (HMM, TARGET, {"e_value": 1, "cut_ga": True}, ValueError, "can't be used together"),
         (HMM, TARGET, {"cut_ga": True, "cut_tc": True}, ValueError, "can't be used together"),
         (HMM, TARGET, {"threads": -1}, ValueError, "threads can't be negative"),
+        (HMM, TARGET, {"target_db_size": 0}, ValueError, "target_db_size must be at least 1"),
         (FASTA, TARGET, {"cut_ga": True}, RuntimeError, "cut_ga needs HMM queries"),
         (FASTA, TARGET, {"cut_nc": True}, RuntimeError, "cut_nc needs HMM queries"),
         (HMM, [], {}, RuntimeError, "no sequences found"),

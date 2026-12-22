@@ -162,7 +162,9 @@ fn run_search(mut args: SearchArgs) -> anyhow::Result<Vec<Hit>> {
     if targets.len() == 0 {
         bail!("no sequences found in {}", args.target_path.display());
     }
-    args.expert_args.target_database_size = Some(targets.len());
+    args.expert_args
+        .target_database_size
+        .get_or_insert(targets.len());
 
     let mut stats = Stats::new(&queries, targets.len())?;
     let seeds = seed(&queries, &targets, &mut stats, &mut args)?;
@@ -189,6 +191,7 @@ fn search_files(
     cut_ga: bool,
     cut_tc: bool,
     cut_nc: bool,
+    target_db_size: Option<usize>,
     threads: Option<usize>,
 ) -> anyhow::Result<Vec<Hit>> {
     let mut args = default_args(&query, &target)?;
@@ -198,6 +201,7 @@ fn search_files(
     args.expert_args.cut_ga = cut_ga;
     args.expert_args.cut_tc = cut_tc;
     args.expert_args.cut_nc = cut_nc;
+    args.expert_args.target_database_size = target_db_size;
     if let Some(e_value) = e_value {
         args.pipeline_args.e_value_threshold = e_value;
     }
