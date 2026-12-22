@@ -17,7 +17,7 @@ def search(
     cut_nc: bool = False,
     threads: int | None = None,
 ):
-    if e_value is not None and (cut_ga or cut_tc or cut_nc):
+    if sum([e_value is not None, cut_ga, cut_tc, cut_nc]) > 1:
         raise ValueError("e_value, cut_ga, cut_tc and cut_nc can't be used together")
     elif threads is not None and threads < 0:
         raise ValueError("threads can't be negative")
