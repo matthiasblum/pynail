@@ -8,7 +8,7 @@ Python bindings for [nail](https://github.com/TravisWheelerLab/nail), a fast pro
 
 ## Install
 
-You need a Rust toolchain ([rustup](https://rustup.rs/)), and [MMseqs2](https://github.com/soedinglab/MMseqs2) on your `PATH`.
+You need a Rust toolchain ([rustup](https://rustup.rs/)), and [MMseqs2](https://github.com/soedinglab/MMseqs2).
 Conda can provide all of them:
 
 ```sh
