@@ -24,7 +24,7 @@ pip install pynail
 
 ## Usage
 
-`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, target_db_size=None, threads=None)`
+`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, target_db_size=None, mmseqs_path=None, threads=None)`
 
 | Argument         |                                                                    |
 | ---------------- | ------------------------------------------------------------------ |
@@ -35,6 +35,7 @@ pip install pynail
 | `cut_tc`         | Use each profile's trusted cutoff instead of an E-value            |
 | `cut_nc`         | Use each profile's noise cutoff instead of an E-value              |
 | `target_db_size` | Number of sequences used for E-values (default: number of targets) |
+| `mmseqs_path`    | MMseqs2 binary (default: `mmseqs` from your `PATH`)                |
 | `threads`        | Number of threads (default, or `0`: all available CPUs)            |
 
 Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
@@ -74,7 +75,7 @@ pynail vendors nail 0.8.0 (in `vendor/nail`). How the options of `nail search` m
 | Cloud search: `--alpha`, `--beta`, `--gamma`, `--cloud-max-attempts`, `--cloud-scale-factor` | ❌ nail's defaults |
 | Filters: `--seed-p`, `--cloud-p`, `--forward-p` | ❌ nail's defaults |
 | Seeding: `--mmseqs-k`, `--mmseqs-s`, `--mmseqs-max-seqs`, `--max-seeds`, `--seed-mode`, `--prog-n`, `--prog-f` | ❌ nail's defaults |
-| `--mmseqs-path` | ❌ `mmseqs` from your `PATH` |
+| `--mmseqs-path` | ✅ `mmseqs_path` |
 | `--tmp-dir` | ❌ your system's temporary directory (`TMPDIR`) |
 | Seed files: `--seeds`, `--seeds-out`, `--seeds-format`, `--only-seed` | ❌ |
 | `--summary` | ❌ |
