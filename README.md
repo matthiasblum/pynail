@@ -8,19 +8,21 @@ Python bindings for [nail](https://github.com/TravisWheelerLab/nail), a fast pro
 
 ## Install
 
-You need a Rust toolchain ([rustup](https://rustup.rs/)), and [MMseqs2](https://github.com/soedinglab/MMseqs2).
-Conda can provide all of them:
-
-```sh
-conda create -n pynail -c conda-forge -c bioconda python rust mmseqs2=18.8cc5c
-conda activate pynail
-```
-
-Then:
-
 ```sh
 pip install pynail
 ```
+
+pynail also needs [MMseqs2](https://github.com/soedinglab/MMseqs2) on your `PATH` (or pass `mmseqs_path`).
+Conda can provide both Python and MMseqs2:
+
+```sh
+conda create -n pynail -c conda-forge -c bioconda python mmseqs2=18.8cc5c
+conda activate pynail
+pip install pynail
+```
+
+Wheels are available for Python 3.12+ on Linux and macOS, x86_64 and ARM.
+Elsewhere, pip builds pynail from source, which needs a Rust toolchain ([rustup](https://rustup.rs/), or `rust` from conda-forge).
 
 ## Usage
 
@@ -85,6 +87,8 @@ pynail vendors nail (commit `3da1874`). How the options of `nail search` map to 
 | Output files: `--tbl-out`, `--ali-out`, `--tbl-format`, `-x`, `--allow-overwrite` | ❌ hits are Python objects |
 
 ## Development
+
+You need a Rust toolchain and [maturin](https://www.maturin.rs/).
 
 ```sh
 git clone --recursive https://github.com/matthiasblum/pynail.git
