@@ -1,3 +1,5 @@
+import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -29,6 +31,11 @@ def nail():
         (HMM, {}, []),
         (HMM, {"e_value": 1e-30}, ["-E", "1e-30"]),
         (HMM, {"cut_ga": True}, ["--cut-ga"]),
+        (HMM, {"cut_tc": True}, ["--cut-tc"]),
+        (HMM, {"cut_nc": True}, ["--cut-nc"]),
+        (HMM, {"target_db_size": 1_000_000}, ["-Z", "1000000"]),
+        (HMM, {"use_accession": True}, ["--use-accession"]),
+        (FASTA, {"use_accession": True}, ["--use-accession"]),
         (FASTA, {}, []),
     ],
 )
@@ -38,7 +45,7 @@ def test_same_hits_as_nail(
     subprocess.run([nail, "search", *flags, query, TARGET], cwd=tmp_path, check=True)
     lines = (tmp_path / "results.tbl").read_text().splitlines()
     rows = [line.split() for line in lines if not line.startswith("#")]
-    expected = [(*row[:7], f"{float(row[8]):.1e}") for row in rows]
+    expected = [(*row[:8], f"{float(row[8]):.1e}", row[9]) for row in rows]
 
     found = [
         (
@@ -49,12 +56,26 @@ def test_same_hits_as_nail(
             str(hit.query_start),
             str(hit.query_end),
             f"{hit.score:.1f}",
+            f"{hit.bias:.1f}",
             f"{hit.e_value:.1e}",
+            f"{hit.cell_fraction:.3f}",
         )
         for hit in pynail.search(query, TARGET, **options)
     ]
     assert expected
     assert sorted(found) == sorted(expected)
+
+
+def test_each_cutoff_reads_its_own_line(tmp_path):
+    # The GA, TC and NC lines of the test HMM are almost equal: make them differ
+    text = re.sub(r"^TC .*$", "TC    1000.00 1000.00", HMM.read_text(), flags=re.M)
+    text = re.sub(r"^NC .*$", "NC    0.00 0.00", text, flags=re.M)
+    hmm = tmp_path / "cutoffs.hmm"
+    hmm.write_text(text)
+
+    gathering = pynail.search(hmm, TARGET, cut_ga=True)
+    assert pynail.search(hmm, TARGET, cut_tc=True) == []
+    assert len(pynail.search(hmm, TARGET, cut_nc=True)) > len(gathering) > 0
 
 
 def read_fasta(path):
@@ -87,8 +108,11 @@ def test_aligned_target_matches_its_coordinates():
     "query, target, options, error, message",
     [
         (HMM, TARGET, {"e_value": 1, "cut_ga": True}, ValueError, "can't be used together"),
+        (HMM, TARGET, {"cut_ga": True, "cut_tc": True}, ValueError, "can't be used together"),
         (HMM, TARGET, {"threads": -1}, ValueError, "threads can't be negative"),
+        (HMM, TARGET, {"target_db_size": 0}, ValueError, "target_db_size must be at least 1"),
         (FASTA, TARGET, {"cut_ga": True}, RuntimeError, "cut_ga needs HMM queries"),
+        (FASTA, TARGET, {"cut_nc": True}, RuntimeError, "cut_nc needs HMM queries"),
         (HMM, [], {}, RuntimeError, "no sequences found"),
         (HMM, [("a", "MKV"), ("a", "MKV")], {}, RuntimeError, 'more than one record named "a"'),
         ("missing.hmm", TARGET, {}, RuntimeError, "failed to open query file"),
@@ -104,3 +128,13 @@ def test_leaves_no_files(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     pynail.search(HMM, TARGET)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_mmseqs_path(tmp_path, monkeypatch):
+    expected = pynail.search(HMM, TARGET)
+
+    mmseqs = shutil.which("mmseqs")
+    # removes mmseqs from PATH
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    assert pynail.search(HMM, TARGET, mmseqs_path=mmseqs) == expected

@@ -1,6 +1,11 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+use crate::io::Fasta;
+use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
+use crate::search::{Queries, build_pipeline, read_queries, seed};
+use crate::stats::Stats;
+use crate::util::check_mmseqs_installed;
 use anyhow::{Context, bail};
 use clap::Parser;
 use libnail::align::Bits;
@@ -8,12 +13,8 @@ use libnail::align::structs::{Alignment, Seed};
 use libnail::structs::Profile;
 use pyo3::prelude::*;
 use rayon::prelude::*;
-use crate::io::Fasta;
-use crate::pipeline::{Pipeline, ReportThreshold, StageResult};
-use crate::search::{Queries, build_pipeline, read_queries, seed};
-use crate::stats::Stats;
 
-use crate::args::{NailCli, NailSubCommands, SearchArgs};
+use crate::args::{CutoffKind, NailCli, NailSubCommands, SearchArgs};
 
 #[allow(dead_code, clippy::all)]
 #[rustfmt::skip]
@@ -76,18 +77,24 @@ struct Hit {
     query_aligned: String,
     target_aligned: String,
     score: f32,
+    bias: Option<f32>,
     e_value: f64,
+    cell_fraction: f32,
 }
 
 impl Hit {
     fn from_alignment(alignment: Alignment) -> anyhow::Result<Self> {
         let boundaries = alignment
             .boundaries
-            .context("alignment has no boundaries")?;        
+            .context("alignment has no boundaries")?;
 
         let alignments = alignment
             .display_strings
             .context("alignment has no aligned sequences")?;
+
+        let cell_stats = alignment
+            .cell_stats
+            .context("alignment has no cell stats")?;
 
         Ok(Self {
             query: alignment.profile_name.context("alignment has no query")?,
@@ -99,7 +106,9 @@ impl Hit {
             query_aligned: alignments.profile_string,
             target_aligned: alignments.target_string,
             score: alignment.scores.bit_score.value(),
+            bias: alignment.scores.null_two_score.map(|bias| bias.value()),
             e_value: alignment.scores.e_value,
+            cell_fraction: cell_stats.fraction,
         })
     }
 }
@@ -121,16 +130,16 @@ impl Hit {
     }
 }
 
-// Collect the GA score of each profile
-fn gathering_thresholds(profiles: &[Profile]) -> anyhow::Result<Vec<Bits>> {
-    let mut thresholds = vec![];
+// Collect the domain score of each profile (GA, TC, NC)
+fn domain_cutoffs(profiles: &[Profile], kind: CutoffKind) -> anyhow::Result<Vec<Bits>> {
+    let mut cutoffs = vec![];
     for profile in profiles {
-        let Some(cutoff) = profile.gathering else {
-            bail!("profile {} has no GA line", profile.name);
+        let Some(cutoff) = kind.of(profile) else {
+            bail!("profile {} has no {} line", profile.name, kind.line());
         };
-        thresholds.push(cutoff.domain);
+        cutoffs.push(cutoff.domain);
     }
-    Ok(thresholds)
+    Ok(cutoffs)
 }
 
 fn align_seed(
@@ -148,22 +157,25 @@ fn align_seed(
     }
 }
 
-fn run_search(mut args: SearchArgs, cut_ga: bool) -> anyhow::Result<Vec<Hit>> {
+fn run_search(mut args: SearchArgs) -> anyhow::Result<Vec<Hit>> {
+    check_mmseqs_installed(&args.mmseqs_path)?;
+
     let queries = read_queries(&args.query_path)?;
-    let threshold = if cut_ga {
-        match &queries {
-            Queries::Profile(profiles) => ReportThreshold::Score(gathering_thresholds(profiles)?),
-            Queries::Sequence(_) => bail!("cut_ga needs HMM queries"),
-        }
-    } else {
-        ReportThreshold::EValue(args.pipeline_args.e_value_threshold)
+    let threshold = match args.expert_args.cutoff_kind() {
+        None => ReportThreshold::EValue(args.pipeline_args.e_value_threshold),
+        Some(kind) => match &queries {
+            Queries::Profile(profiles) => ReportThreshold::Score(domain_cutoffs(profiles, kind)?),
+            Queries::Sequence(_) => bail!("cut_{} needs HMM queries", kind.line().to_lowercase()),
+        },
     };
 
     let targets = Fasta::from_path(&args.target_path).context("failed to index target fasta")?;
     if targets.len() == 0 {
-         bail!("no sequences found in {}", args.target_path.display());
+        bail!("no sequences found in {}", args.target_path.display());
     }
-    args.expert_args.target_database_size = Some(targets.len());
+    args.expert_args
+        .target_database_size
+        .get_or_insert(targets.len());
 
     let mut stats = Stats::new(&queries, targets.len())?;
     let seeds = seed(&queries, &targets, &mut stats, &mut args)?;
@@ -180,6 +192,7 @@ fn run_search(mut args: SearchArgs, cut_ga: bool) -> anyhow::Result<Vec<Hit>> {
 }
 
 #[pyfunction]
+#[expect(clippy::too_many_arguments)]
 fn search_files(
     py: Python<'_>,
     query: PathBuf,
@@ -187,6 +200,11 @@ fn search_files(
     tmp_dir: PathBuf,
     e_value: Option<f64>,
     cut_ga: bool,
+    cut_tc: bool,
+    cut_nc: bool,
+    use_accession: bool,
+    target_db_size: Option<usize>,
+    mmseqs_path: Option<PathBuf>,
     threads: Option<usize>,
 ) -> anyhow::Result<Vec<Hit>> {
     let mut args = default_args(&query, &target)?;
@@ -197,15 +215,25 @@ fn search_files(
         args.pipeline_args.e_value_threshold = e_value;
     }
 
+    args.expert_args.cut_ga = cut_ga;
+    args.expert_args.cut_tc = cut_tc;
+    args.expert_args.cut_nc = cut_nc;
+    args.io_args.use_accession = use_accession;
+    args.expert_args.target_database_size = target_db_size;
+
+    if let Some(mmseqs_path) = mmseqs_path {
+        args.mmseqs_path = mmseqs_path;
+    }
+
     if let Some(threads) = threads {
         args.num_threads = threads;
-    }    
+    }
 
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(args.num_threads)
         .build()?;
 
-    py.detach(|| pool.install(|| run_search(args, cut_ga)))   
+    py.detach(|| pool.install(|| run_search(args)))
 }
 
 #[pymodule]
