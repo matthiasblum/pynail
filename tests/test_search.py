@@ -45,7 +45,7 @@ def test_same_hits_as_nail(
     subprocess.run([nail, "search", *flags, query, TARGET], cwd=tmp_path, check=True)
     lines = (tmp_path / "results.tbl").read_text().splitlines()
     rows = [line.split() for line in lines if not line.startswith("#")]
-    expected = [(*row[:7], f"{float(row[8]):.1e}") for row in rows]
+    expected = [(*row[:8], f"{float(row[8]):.1e}", row[9]) for row in rows]
 
     found = [
         (
@@ -56,7 +56,9 @@ def test_same_hits_as_nail(
             str(hit.query_start),
             str(hit.query_end),
             f"{hit.score:.1f}",
+            f"{hit.bias:.1f}",
             f"{hit.e_value:.1e}",
+            f"{hit.cell_fraction:.3f}",
         )
         for hit in pynail.search(query, TARGET, **options)
     ]

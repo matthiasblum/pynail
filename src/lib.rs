@@ -77,7 +77,9 @@ struct Hit {
     query_aligned: String,
     target_aligned: String,
     score: f32,
+    bias: Option<f32>,
     e_value: f64,
+    cell_fraction: f32,
 }
 
 impl Hit {
@@ -90,6 +92,10 @@ impl Hit {
             .display_strings
             .context("alignment has no aligned sequences")?;
 
+        let cell_stats = alignment
+            .cell_stats
+            .context("alignment has no cell stats")?;
+
         Ok(Self {
             query: alignment.profile_name.context("alignment has no query")?,
             target: alignment.target_name.context("alignment has no target")?,
@@ -100,7 +106,9 @@ impl Hit {
             query_aligned: alignments.profile_string,
             target_aligned: alignments.target_string,
             score: alignment.scores.bit_score.value(),
+            bias: alignment.scores.null_two_score.map(|bias| bias.value()),
             e_value: alignment.scores.e_value,
+            cell_fraction: cell_stats.fraction,
         })
     }
 }

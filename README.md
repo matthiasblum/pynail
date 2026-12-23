@@ -42,7 +42,20 @@ Elsewhere, pip builds pynail from source, which needs a Rust toolchain ([rustup]
 | `tmp_dir`        | Directory for temporary files (default: your system's, from `TMPDIR`) |
 | `threads`        | Number of threads (default, or `0`: all available CPUs)               |
 
-Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
+Each `Hit` has the following fields: 
+
+- `query`
+- `target`
+- `query_start`
+- `query_end`
+- `target_start`
+- `target_end`
+- `query_aligned`
+- `target_aligned`
+- `score` (bits)
+- `bias` (bits, composition bias correction)
+- `e_value`
+- `cell_fraction` (the fraction of the alignment matrix nail computed)
 
 ### Example
 
@@ -84,7 +97,7 @@ pynail vendors nail (commit `3da1874`). How the options of `nail search` map to 
 | `--tmp-dir` | ✅ `tmp_dir` |
 | Seed files: `--seeds`, `--seeds-out`, `--seeds-format`, `--only-seed` | ❌ |
 | `--summary` | ❌ |
-| Results: composition bias and cell fraction | ❌ |
+| Results: composition bias and cell fraction | ✅ `bias`, `cell_fraction` |
 | Output files: `--tbl-out`, `--ali-out`, `--tbl-format`, `-x`, `--allow-overwrite` | ❌ hits are Python objects |
 
 ## Development
