@@ -18,6 +18,7 @@ def search(
     use_accession: bool = False,
     target_db_size: int | None = None,
     mmseqs_path: str | PathLike | None = None,
+    tmp_dir: str | PathLike | None = None,
     threads: int | None = None,
 ):
     if sum([e_value is not None, cut_ga, cut_tc, cut_nc]) > 1:
@@ -33,7 +34,7 @@ def search(
         else:
             threads = os.cpu_count()
 
-    with TemporaryDirectory() as tmpdir:
+    with TemporaryDirectory(dir=tmp_dir) as tmpdir:
         if not isinstance(target, (str, PathLike)):
             fasta = Path(tmpdir) / "sequences.fasta"
             with open(fasta, "wt") as fh:

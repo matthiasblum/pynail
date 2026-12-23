@@ -26,20 +26,21 @@ Elsewhere, pip builds pynail from source, which needs a Rust toolchain ([rustup]
 
 ## Usage
 
-`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, use_accession=False, target_db_size=None, mmseqs_path=None, threads=None)`
+`pynail.search(query, target, *, e_value=None, cut_ga=False, cut_tc=False, cut_nc=False, use_accession=False, target_db_size=None, mmseqs_path=None, tmp_dir=None, threads=None)`
 
-| Argument         |                                                                    |
-| ---------------- | ------------------------------------------------------------------ |
-| `query`          | HMM file (e.g. Pfam) or FASTA file                                 |
-| `target`         | FASTA file, or any iterable of `(header, sequence)` tuples         |
-| `e_value`        | Report hits with an E-value up to this (default: 10)               |
-| `cut_ga`         | Use each profile's gathering threshold instead of an E-value       |
-| `cut_tc`         | Use each profile's trusted cutoff instead of an E-value            |
-| `cut_nc`         | Use each profile's noise cutoff instead of an E-value              |
-| `use_accession`  | Report profile accessions instead of names |
-| `target_db_size` | Number of sequences used for E-values (default: number of targets) |
-| `mmseqs_path`    | MMseqs2 binary (default: `mmseqs` from your `PATH`)                |
-| `threads`        | Number of threads (default, or `0`: all available CPUs)            |
+| Argument         |                                                                       |
+| ---------------- | --------------------------------------------------------------------- |
+| `query`          | HMM file (e.g. Pfam) or FASTA file                                    |
+| `target`         | FASTA file, or any iterable of `(header, sequence)` tuples            |
+| `e_value`        | Report hits with an E-value up to this (default: 10)                  |
+| `cut_ga`         | Use each profile's gathering threshold instead of an E-value          |
+| `cut_tc`         | Use each profile's trusted cutoff instead of an E-value               |
+| `cut_nc`         | Use each profile's noise cutoff instead of an E-value                 |
+| `use_accession`  | Report profile accessions instead of names                            |
+| `target_db_size` | Number of sequences used for E-values (default: number of targets)    |
+| `mmseqs_path`    | MMseqs2 binary (default: `mmseqs` from your `PATH`)                   |
+| `tmp_dir`        | Directory for temporary files (default: your system's, from `TMPDIR`) |
+| `threads`        | Number of threads (default, or `0`: all available CPUs)               |
 
 Each `Hit` has `query`, `target`, `query_start`, `query_end`, `target_start`, `target_end`, `query_aligned`, `target_aligned`, `score` (bits) and `e_value`.
 
@@ -80,7 +81,7 @@ pynail vendors nail (commit `3da1874`). How the options of `nail search` map to 
 | Filters: `--seed-p`, `--cloud-p`, `--forward-p` | ❌ nail's defaults |
 | Seeding: `--mmseqs-k`, `--mmseqs-s`, `--mmseqs-max-seqs`, `--max-seeds`, `--seed-mode`, `--prog-n`, `--prog-f` | ❌ nail's defaults |
 | `--mmseqs-path` | ✅ `mmseqs_path` |
-| `--tmp-dir` | ❌ your system's temporary directory (`TMPDIR`) |
+| `--tmp-dir` | ✅ `tmp_dir` |
 | Seed files: `--seeds`, `--seeds-out`, `--seeds-format`, `--only-seed` | ❌ |
 | `--summary` | ❌ |
 | Results: composition bias and cell fraction | ❌ |
